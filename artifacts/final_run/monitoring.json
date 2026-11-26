@@ -1,0 +1,12 @@
+{
+  "run_id": "abf6c96ff1",
+  "tool_calls": 1,
+  "tool_counts": {
+    "web_search": 1
+  },
+  "tool_errors": 0,
+  "recovered_errors": 0,
+  "sources_seen": 5,
+  "duration_seconds": 8.81,
+  "completion_status": "model_finished"
+}

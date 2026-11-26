@@ -1,0 +1,7 @@
+{"time": "SYNTHETIC", "event": "goal_received", "goal": "Research LLM agent evaluation approaches"}
+{"time": "SYNTHETIC", "event": "plan_created", "plan": ["Search for evaluation methods", "Inspect relevant sources", "Compare dimensions", "Produce sourced summary"]}
+{"time": "SYNTHETIC", "event": "tool_call", "tool": "web_search", "arguments": {"query": "LLM agent evaluation methods", "max_results": 5}}
+{"time": "SYNTHETIC", "event": "tool_error", "tool": "web_search", "error": "SYNTHETIC_TEST_FAILURE: injected transient tool failure", "attempt": 1}
+{"time": "SYNTHETIC", "event": "recovery_attempt", "tool": "web_search", "action": "retry same tool call"}
+{"time": "SYNTHETIC", "event": "tool_result", "tool": "web_search", "result": "[live results omitted; execute agent for actual results]"}
+{"time": "SYNTHETIC", "event": "run_finished", "tool_calls": 2, "recovery_count": 1, "note": "Illustrative trace, not a live run."}

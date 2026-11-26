@@ -1,0 +1,12 @@
+{
+  "run_id": "4fe1ad8baa",
+  "tool_calls": 1,
+  "tool_counts": {
+    "calculator": 1
+  },
+  "tool_errors": 0,
+  "recovered_errors": 0,
+  "sources_seen": 0,
+  "duration_seconds": 4.05,
+  "completion_status": "partial"
+}

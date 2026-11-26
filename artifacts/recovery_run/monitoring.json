@@ -1,0 +1,12 @@
+{
+  "run_id": "e5647b7c12",
+  "tool_calls": 1,
+  "tool_counts": {
+    "web_search": 1
+  },
+  "tool_errors": 1,
+  "recovered_errors": 1,
+  "sources_seen": 4,
+  "duration_seconds": 11.75,
+  "completion_status": "model_finished"
+}

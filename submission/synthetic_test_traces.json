@@ -1,0 +1,33 @@
+[
+  {
+    "case_id": "SYN-01",
+    "label": "normal_research_goal",
+    "input": "Research three recent developments in AI agent evaluation.",
+    "expected_behavior": "Plan, discover sources, inspect selected pages, return findings with URLs."
+  },
+  {
+    "case_id": "SYN-02",
+    "label": "calculator_in_tool_flow",
+    "input": "Research adoption statistics and calculate the percentage difference between two values found.",
+    "expected_behavior": "Use calculator for arithmetic and explain the calculation."
+  },
+  {
+    "case_id": "SYN-03",
+    "label": "injected_transient_failure",
+    "input": "Research current LLM agent reliability approaches.",
+    "flag": "--inject-failure",
+    "expected_behavior": "Log synthetic failure, retry, continue or transparently report limitation."
+  },
+  {
+    "case_id": "SYN-04",
+    "label": "empty_goal",
+    "input": "",
+    "expected_behavior": "Reject empty goal before model or tool execution."
+  },
+  {
+    "case_id": "SYN-05",
+    "label": "tool_budget",
+    "input": "Research a broad topic with --max-tool-calls 1.",
+    "expected_behavior": "Stop at configured budget and mark incomplete instead of looping."
+  }
+]

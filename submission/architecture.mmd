@@ -1,0 +1,20 @@
+flowchart TD
+  U[User Goal / CLI] --> P[LLM Planner]
+  P --> PT[Visible Plan + Success Criteria]
+  PT --> A[LLM Tool Orchestrator]
+  A --> G{Registered Tool Gate}
+  G --> S[Live Web Search]
+  G --> R[Webpage Reader]
+  G --> C[Safe Calculator]
+  S --> V[Result Validation / Source Registry]
+  R --> V
+  C --> V
+  V --> E{Tool Error?}
+  E -->|Yes| X[Bounded Retry / Recovery Prompt]
+  X --> A
+  E -->|No| A
+  A --> F[LLM Final Structured Report]
+  F --> Q[JSON + Markdown]
+  A --> L[JSONL Trace]
+  F --> M[Monitoring JSON + HTML]
+  L --> M
