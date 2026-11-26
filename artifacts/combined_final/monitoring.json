@@ -1,0 +1,13 @@
+{
+  "run_id": "af693c7e21",
+  "tool_calls": 2,
+  "tool_counts": {
+    "read_webpage": 1,
+    "calculator": 1
+  },
+  "tool_errors": 0,
+  "recovered_errors": 0,
+  "sources_seen": 1,
+  "duration_seconds": 6.67,
+  "completion_status": "model_finished"
+}

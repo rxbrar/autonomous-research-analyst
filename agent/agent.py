@@ -48,7 +48,7 @@ class ResearchAgent:
         self.log("plan_created",domain=plan_obj.get("domain","research"),plan=plan,success_criteria=plan_obj.get("success_criteria",[]))
         messages=[{"role":"system","content":SYSTEM},
           {"role":"user","content":f"Goal: {goal}\nPlan: {json.dumps(plan)}\nSuccess criteria: {json.dumps(plan_obj.get('success_criteria',[]))}\nResearch and use tools as needed. After each tool result, decide next action. Finish with a grounded structured report."}]
-        tool_calls=0; errors=[]; final_report=None; seen_calls=set(); stop_reason="model_finished"
+        finalization_retries=0; tool_calls=0; errors=[]; final_report=None; seen_calls=set(); stop_reason="model_finished"
         while tool_calls<self.max_tool_calls:
             try:
                 response=self._chat(messages,tools=TOOL_SCHEMAS)
@@ -96,6 +96,15 @@ class ResearchAgent:
                     self.log("tool_result",tool=name,result=result)
                     messages.append({"role":"tool","tool_call_id":tc.id,"content":json.dumps(result,ensure_ascii=False)[:16000]})
                     continue
+            successful_tools = {e["tool"] for e in self.evidence}
+            if len(successful_tools) < 2 and finalization_retries < 3:
+                finalization_retries += 1
+                self.log("finalization_deferred", successful_tools=sorted(successful_tools))
+                messages.append({"role": "assistant", "content": msg.content or ""})
+                messages.append({"role": "user", "content": "Before finalizing, execute another distinct tool relevant to the goal. Completed tools: " + ", ".join(sorted(successful_tools)) + ". Complete any remaining requested calculation or webpage retrieval."})
+                continue
+            if len(successful_tools) < 2:
+                stop_reason = "partial"
             content=msg.content or ""
             try: final_report=json.loads(content)
             except Exception:
@@ -127,6 +136,12 @@ class ResearchAgent:
                         if item.get("snippet"): findings.append({"claim":"Search result excerpt: "+item["title"],"details":item["snippet"],"source_urls":[item["url"]]})
             final_report["summary"]="Partial evidence collected; automated synthesis unavailable or unsupported." if findings else "Research incomplete: no usable evidence."
             stop_reason="partial" if findings else "incomplete"
+        for e in self.evidence:
+            if e["tool"] == "calculator":
+                r = e["result"]
+                item = {"claim": "Calculated result", "details": str(r["expression"]) + " = " + str(r["value"]), "source_urls": []}
+                if item not in findings:
+                    findings.append(item)
         final_report["findings"]=findings
         final_report["sources"]=list(self.sources.values())
         limitations=final_report.get("limitations",[])
