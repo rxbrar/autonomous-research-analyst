@@ -1,5 +1,6 @@
 from __future__ import annotations
-import json, os, time, uuid
+import json, time, uuid
+from html import escape
 from pathlib import Path
 from datetime import datetime,timezone
 from .llm import client,model_name,ModelError
@@ -32,14 +33,18 @@ class ResearchAgent:
             if json_mode:
                 kwargs["response_format"]={"type":"json_object"}
             return client().chat.completions.create(**kwargs)
-        except Exception as e: raise ModelError(f"LLM request failed: {type(e).__name__}: {e}") from e
+        except ModelError:
+            raise
+        except Exception as error:
+            raise ModelError(f"LLM request failed ({type(error).__name__}). Check the provider configuration and try again.") from error
     def _plan(self,goal):
         response=self._chat([{"role":"system","content":"You are a research planner. Return JSON only; no tools."},{"role":"user","content":PLAN_PROMPT+"\nGoal: "+goal}],json_mode=True)
         content=response.choices[0].message.content or "{}"
         try: obj=json.loads(content)
         except Exception as e: raise ModelError("Planner did not return valid JSON.") from e
-        plan=obj.get("plan")
-        if not isinstance(plan,list) or not plan: raise ModelError("Planner returned an empty plan.")
+        plan = obj.get("plan") if isinstance(obj, dict) else None
+        if not isinstance(plan, list) or not plan or not all(isinstance(step, str) and step.strip() for step in plan):
+            raise ModelError("Planner returned an invalid plan.")
         return obj
     def run(self,goal):
         if not goal or not goal.strip(): raise ValueError("Please provide a non-empty goal.")
@@ -62,8 +67,15 @@ class ResearchAgent:
                         messages.append({"role":"tool","tool_call_id":tc.id,"content":"Tool budget exhausted"}); continue
                     tool_calls+=1
                     name=tc.function.name
-                    try: args=json.loads(tc.function.arguments or "{}")
-                    except Exception: args={}
+                    try:
+                        args = json.loads(tc.function.arguments or "{}")
+                        if not isinstance(args, dict):
+                            raise ValueError("Tool arguments must be an object.")
+                    except ValueError:
+                        self.log("tool_error", tool=name, error="Invalid tool arguments", attempt=0)
+                        errors.append({"tool": name, "error": "Invalid tool arguments", "attempt": 0})
+                        messages.append({"role":"tool", "tool_call_id":tc.id, "content":"Invalid tool arguments. Supply a JSON object."})
+                        continue
                     self.tool_counts[name]=self.tool_counts.get(name,0)+1
                     self.log("tool_call",index=tool_calls,tool=name,arguments=args)
                     attempt=0
@@ -95,7 +107,7 @@ class ResearchAgent:
                         self.sources[url]={"title":self.sources.get(url,{}).get("title","Fetched page"),"url":url,"snippet":result["text"][:700]}
                     self.log("tool_result",tool=name,result=result)
                     messages.append({"role":"tool","tool_call_id":tc.id,"content":json.dumps(result,ensure_ascii=False)[:16000]})
-                    continue
+                continue
             successful_tools = {e["tool"] for e in self.evidence}
             if len(successful_tools) < 2 and finalization_retries < 3:
                 finalization_retries += 1
@@ -185,7 +197,6 @@ class ResearchAgent:
 <div class="card"><b>Tool calls</b><h2>{result['tool_calls']}</h2></div>
 <div class="card"><b>Errors</b><h2>{len(result['errors'])}</h2></div>
 <div class="card"><b>Sources seen</b><h2>{result['source_count']}</h2></div></div>
-<h2>Tool distribution</h2><pre>{json.dumps(result['tool_counts'],indent=2)}</pre>
-<h2>Recovery events</h2><pre>{json.dumps(result['errors'],indent=2)}</pre>
-<h2>Completion</h2><pre>{json.dumps(metrics,indent=2)}</pre></body></html>"""
+<h2>Tool distribution</h2><pre>{escape(json.dumps(result['tool_counts'], indent=2))}</pre>
+<h2>Recovery events</h2><pre>{escape(json.dumps(result['errors'], indent=2))}</pre><h2>Completion</h2><pre>{escape(json.dumps(metrics, indent=2))}</pre></body></html>"""
         (self.output/"monitoring.html").write_text(html_doc,encoding="utf-8")

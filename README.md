@@ -72,6 +72,14 @@ python -m unittest discover -s tests -v
 ```
 Tests run without an API key and without live network calls.
 
+The agent flow test uses scripted model responses and a sample search result. It runs the real calculator, checks recovery after an injected error, and verifies that reports and monitoring files are written. Use a configured provider to test live research.
+
+## Interview walkthrough
+
+- Trace a tool call from model response to tool validation and back into the model's conversation.
+- Explain how the tool-call budget and retry limit bound a run.
+- Show how a finding's citations are checked against the source registry and how the trace records an injected failure.
+
 ## Synthetic tests
 See `submission/synthetic_test_traces.json`. Included sample transcript is explicitly synthetic; run the CLI to generate a real transcript from your own live execution.
 
